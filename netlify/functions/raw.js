@@ -1,3 +1,4 @@
+// check
 exports.handler = async (event) => {
   const ua = (event.headers["user-agent"] || "").toLowerCase();
   const isBrowser =
