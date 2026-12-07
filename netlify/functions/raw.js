@@ -1,3 +1,8 @@
+const VALID_KEYS = new Set([
+  "XV7-VIP-2026",
+  "XV7-FRIEND-99"
+]);
+
 exports.handler = async (event) => {
   const headers = event.headers || {};
   const ua = (
@@ -6,7 +11,7 @@ exports.handler = async (event) => {
     ""
   ).toLowerCase();
 
-  // حجب المتصفحات فقط والسماح لطلبات Roblox والمنفذات
+  // حجب المتصفحات والسماح لطلبات Roblox والمنفذات
   const isRoblox = ua.includes("roblox") || ua.includes("delta");
   const isBrowser =
     !isRoblox &&
@@ -25,6 +30,20 @@ exports.handler = async (event) => {
         "Cache-Control": "no-store"
       },
       body: "Access Denied - XV7 Protected Script"
+    };
+  }
+
+  const params = event.queryStringParameters || {};
+  const key = (params.key || "").trim();
+
+  if (!key || !VALID_KEYS.has(key)) {
+    return {
+      statusCode: 401,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      },
+      body: "INVALID_KEY"
     };
   }
 
