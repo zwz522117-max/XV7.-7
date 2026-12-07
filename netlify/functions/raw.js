@@ -1,6 +1,10 @@
 exports.handler = async (event) => {
   const headers = event.headers || {};
-  const ua = (headers["user-agent"] || headers["User-Agent"] || "").toLowerCase();
+  const ua = (
+    headers["user-agent"] ||
+    headers["User-Agent"] ||
+    ""
+  ).toLowerCase();
 
   // حجب المتصفحات فقط والسماح لطلبات Roblox والمنفذات
   const isRoblox = ua.includes("roblox") || ua.includes("delta");
@@ -24,17 +28,45 @@ exports.handler = async (event) => {
     };
   }
 
-  // ضع كود سكربت XV7 الفعلي هنا داخل علامات التبكيت
-  const scriptCode = `
-print("XV7 Loaded Successfully!")
-`;
+  const githubRawUrl =
+    "https://raw.githubusercontent.com/zwz522117-max/XV7.-7/main/XV7_Main(1)(2)(3).lua";
 
-  return {
-    statusCode: 200,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store"
-    },
-    body: scriptCode
-  };
+  try {
+    const response = await fetch(githubRawUrl, {
+      headers: {
+        "Cache-Control": "no-cache"
+      }
+    });
+
+    if (!response.ok) {
+      return {
+        statusCode: 502,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store"
+        },
+        body: `Failed to fetch XV7 source (${response.status})`
+      };
+    }
+
+    const scriptCode = await response.text();
+
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      },
+      body: scriptCode
+    };
+  } catch (err) {
+    return {
+      statusCode: 500,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      },
+      body: `Server error: ${err.message}`
+    };
+  }
 };
