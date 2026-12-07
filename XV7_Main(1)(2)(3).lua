@@ -182,4 +182,98 @@ local function makeDrag(frame)
 	end))
 end
 
-for _, n in ipairs({"XV7_Key_UI", "XV7_Unified_UI", "XV7_
+for _, n in ipairs({"XV7_Key_UI", "XV7_Unified_UI", "XV7_ESP_Holder"}) do
+	local oldG = GP:FindFirstChild(n)
+	if oldG then pcall(function() oldG:Destroy() end) end
+end
+
+local aimActive = false
+local aimTampered = false
+local S = {
+	AimLock = false,
+	AimStrength = "STRONG",
+	NoRecoil = false,
+	WallCheck = true,
+	ESP = false,
+	MoveBoost = false,
+	FovEnabled = false,
+	RangePct = 69,
+	FOV = 120,
+	SpeedVal = 35
+}
+
+local bWS, bJP, bJH, bUJP, bFOV = nil, nil, nil, nil, nil
+local lastCamLook = nil
+local function cam() return workspace.CurrentCamera end
+
+local function getAimRadiusPx()
+	return math.clamp(math.floor(15 + (S.RangePct / 100) * 185), 15, 200)
+end
+
+local function getAimLerpAlpha()
+	local pct = math.clamp((S.RangePct or 0) / 100, 0, 1)
+	if S.AimStrength == "WEAK" then
+		return math.clamp(0.08 + pct * 0.14, 0.08, 0.22)
+	end
+	return math.clamp(0.55 + pct * 0.35, 0.55, 0.90)
+end
+
+local function isAimIntegrityValid(fovCircle)
+	if type(S.RangePct) ~= "number" or S.RangePct < 0 or S.RangePct > 100 then return false end
+	if fovCircle and fovCircle.Parent == nil then return false end
+	return true
+end
+
+local function capStats(h)
+	if not h then return end
+	if bWS == nil and type(h.WalkSpeed) == "number" and h.WalkSpeed > 0 then bWS = h.WalkSpeed end
+	if bJP == nil and h.JumpPower ~= nil then bJP = h.JumpPower end
+	if bJH == nil and h.JumpHeight ~= nil then bJH = h.JumpHeight end
+	if bUJP == nil then bUJP = h.UseJumpPower end
+end
+
+local function syncSpeed(force)
+	local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+	if not h then return end
+	capStats(h)
+	local tgt = S.MoveBoost and S.SpeedVal or ((bWS and bWS > 0) and bWS or 16)
+	if force or math.abs(h.WalkSpeed - tgt) > 0.05 then
+		pcall(function() h.WalkSpeed = tgt end)
+	end
+end
+
+local function syncJump(force)
+	local ch = LP.Character
+	local h = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not ch or not h then return end
+	capStats(h)
+	local ok, sz = pcall(function() return ch:GetExtentsSize() end)
+	local hgt = (ok and sz and sz.Y > 1) and sz.Y or math.max(5, (h.HipHeight or 2) * 3)
+	local jh = math.clamp(hgt * 3, 12, 75)
+	local g = workspace.Gravity > 0 and workspace.Gravity or 196.2
+	local jp = math.clamp(math.sqrt(2 * g * jh), 45, 175)
+	pcall(function()
+		if S.MoveBoost then
+			if h.UseJumpPower then
+				if force or math.abs((h.JumpPower or 0) - jp) > 1 then h.JumpPower = jp end
+			else
+				if h.JumpHeight ~= nil and (force or math.abs(h.JumpHeight - jh) > 0.5) then h.JumpHeight = jh end
+			end
+		else
+			if bUJP ~= nil and h.UseJumpPower ~= bUJP then h.UseJumpPower = bUJP end
+			if h.UseJumpPower then
+				if bJP and math.abs((h.JumpPower or 0) - bJP) > 0.5 then h.JumpPower = bJP end
+			else
+				local restoreJH = (type(bJH) == "number" and bJH > 0) and bJH or 7.2
+				if h.JumpHeight ~= nil and math.abs(h.JumpHeight - restoreJH) > 0.1 then
+					h.JumpHeight = restoreJH
+				end
+			end
+		end
+	end)
+end
+
+local function syncFov(force)
+	local c = cam()
+	if not c then return end
+	if bFOV == nil and type(c.FieldOfView) == "number" and c.FieldOfView > 0 and c.
