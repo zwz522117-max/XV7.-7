@@ -1,14 +1,10 @@
 -- by XV7 عم Arabspin
 local P,R,U,C,H=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("CoreGui"),game:GetService("HttpService")
-local function cOk(v)local t=type(v);if t=="function"then return true end;if t=="userdata"then local m=getmetatable(v);return m and rawget(m,"__call")~=nil end;return false end
-local function eBad()local a=pcall(function()return P.GetPlayers(P)end);local b=pcall(function()return H:JSONEncode({ok=true})end);local c,d=pcall(function()return H:JSONDecode('{"ok":true}')end);if not(cOk(P.GetPlayers)or a)then return true end;if not((cOk(H.JSONEncode)or b)and(cOk(H.JSONDecode)or c))then return true end;if c and type(d)=="table"and d.ok==true then return false end;return not(a and b and c)end
-if eBad()then return end
 local function bx(a,b)a,b=a%4294967296,b%4294967296;local r,v=0,1;for _=1,32 do if a==0 and b==0 then break end;local x,y=a%2,b%2;if x~=y then r=r+v end;a,b,v=(a-x)/2,(b-y)/2,v*2 end;return r end
 local function xc(t,s)if type(t)~="table"then return""end;local v,o=(s or 73)%251,table.create(#t);for i=1,#t do local k=((v+((i*29)%251)+(((i%6)*19)%251))%251)+1;o[i]=string.char(bx(t[i]%256,k))end;local w=table.concat(o);table.clear(o);return w end
 local function en(s,s0)local t,v={},(s0 or 73)%251;for i=1,#s do local k=((v+((i*29)%251)+(((i%6)*19)%251))%251)+1;t[i]=bx(string.byte(s,i),k)end;return t end
-local RLM,LRM="\226\128\143","\226\128\142"
-local TAG=RLM..LRM.."XV7"..LRM.." "..RLM.."عم"..LRM.." "..LRM.."Arabspin"..LRM
-local ST={r={en(RLM.."حقوق "..TAG,127),127},l={en("AIMBOT LOCKED",211),211}}
+local TAG="XV7 عم Arabspin"
+local ST={r={en("حقوق "..TAG,127),127},l={en("AIMBOT LOCKED",211),211}}
 local function tx(k)local e=ST[k];return e and xc(e[1],e[2])or""end
 local LP=P.LocalPlayer;if not LP then local t0=os.clock();while not P.LocalPlayer and(os.clock()-t0)<15 do task.wait(0.05)end;LP=P.LocalPlayer end;if not LP then return end
 local function gP()if type(gethui)=="function"then local ok,h=pcall(gethui);if ok and typeof(h)=="Instance"then return h end end;local okC,cg=pcall(function()return C end);if okC and typeof(cg)=="Instance"and pcall(function()local f=Instance.new("Frame");f.Parent=cg;f:Destroy()end)then return cg end;local okP,pg=pcall(function()return LP:FindFirstChildOfClass("PlayerGui")or LP:WaitForChild("PlayerGui",8)end);return(okP and typeof(pg)=="Instance")and pg or nil end
@@ -27,7 +23,7 @@ local function lrA()local p=math.clamp((S.RangePct or 0)/100,0,1);return not stg
 local function aOk(fc)return type(S.RangePct)=="number"and S.RangePct>=0 and S.RangePct<=100 and not(fc and fc.Parent==nil)end
 local function cSt(h)if not h then return end;if not bW and type(h.WalkSpeed)=="number"and h.WalkSpeed>0 then bW=h.WalkSpeed end;if bJP==nil and h.JumpPower~=nil then bJP=h.JumpPower end;if bJH==nil and h.JumpHeight~=nil then bJH=h.JumpHeight end;if bUJ==nil then bUJ=h.UseJumpPower end end
 local function clrF()if fV then pcall(function()fV:Destroy()end);fV=nil end;if fG then pcall(function()fG:Destroy()end);fG=nil end;local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid");if h then pcall(function()h.PlatformStand=false end)end end
-local function mkF(rt)if not fV or not fV.Parent then fV=Instance.new("BodyVelocity");fV.Name="XV7_FlyVel";fV.MaxForce=Vector3.new(1e5,1e5,1e5);fV.Velocity=Vector3.zero;fV.Parent=rt end;if not fG or not fG.Parent then fG=Instance.new("BodyGyro");fG.Name="XV7_FlyGyro";fG.MaxTorque=Vector3.new(1e5,1e5,1e5);fG.P=9e4;fG.D=1e3;fG.CFrame=rt.CFrame;fG.Parent=rt end end
+local function mkF(rt)if not fV or not fV.Parent then fV=Instance.new("BodyVelocity");fV.Name="XV7_FlyVel";fV.MaxForce=Vector3.new(9e9,9e9,9e9);fV.Velocity=Vector3.zero;fV.Parent=rt end;if not fG or not fG.Parent then fG=Instance.new("BodyGyro");fG.Name="XV7_FlyGyro";fG.MaxTorque=Vector3.new(9e9,9e9,9e9);fG.P=9e4;fG.D=1e3;fG.CFrame=rt.CFrame;fG.Parent=rt end end
 local function sFly()
 	local ch=LP.Character;local hm=ch and ch:FindFirstChildOfClass("Humanoid");local rt=ch and ch:FindFirstChild("HumanoidRootPart");local c=cm()
 	if not S.Fly or not ch or not hm or hm.Health<=0 or not rt or not c then clrF();return end
@@ -44,7 +40,7 @@ local function sFly()
 	if U:GetFocusedTextBox()==nil then if U:IsKeyDown(Enum.KeyCode.Space)then dr=dr+Vector3.yAxis end;if U:IsKeyDown(Enum.KeyCode.LeftControl)then dr=dr-Vector3.yAxis end end
 	if dr.Magnitude>1 then dr=dr.Unit end
 	if fV then fV.Velocity=dr*(S.FlySpeed or 60)end
-	if fG then if aOn and cTg then fG.MaxTorque=Vector3.zero else fG.MaxTorque=Vector3.new(1e5,1e5,1e5);fG.CFrame=CFrame.lookAt(rt.Position,rt.Position+c.CFrame.LookVector)end end
+	if fG then if aOn and cTg then fG.MaxTorque=Vector3.zero else fG.MaxTorque=Vector3.new(9e9,9e9,9e9);fG.CFrame=CFrame.lookAt(rt.Position,rt.Position+c.CFrame.LookVector)end end
 end
 local function sSpd(f)local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid");if not h then return end;cSt(h);local t=S.MoveBoost and S.SpeedVal or((bW and bW>0)and bW or 16);if f or math.abs(h.WalkSpeed-t)>0.05 then pcall(function()h.WalkSpeed=t end)end end
 local function sJmp(f)
