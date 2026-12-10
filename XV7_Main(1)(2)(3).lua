@@ -14,7 +14,7 @@ if envBad()then return end
 local function bxor(a,b)a,b=a%4294967296,b%4294967296;local r,bv=0,1;for _=1,32 do if a==0 and b==0 then break end;local ba,bb=a%2,b%2;if ba~=bb then r=r+bv end;a,b,bv=(a-ba)/2,(b-bb)/2,bv*2 end;return r end
 local function xcrypt(tbl,sd)if type(tbl)~="table"then return""end;local sv,o=(sd or 73)%251,table.create(#tbl);for i=1,#tbl do local k=((sv+((i*29)%251)+(((i%6)*19)%251))%251)+1;o[i]=string.char(bxor(tbl[i]%256,k))end;local s=table.concat(o);table.clear(o);return s end
 local function enc(str,sd)local t,sv={},(sd or 73)%251;for i=1,#str do local k=((sv+((i*29)%251)+(((i%6)*19)%251))%251)+1;t[i]=bxor(string.byte(str,i),k)end;return t end
-local STR={r={enc("حقوق XV7 عم arabspin",127),127},l={enc("AIM LOCKED",211),211}}
+local STR={r={enc("حقوق XV7 عم arabspin",127),127},l={enc("AIMBOT LOCKED",211),211}}
 local function T(k)local e=STR[k];return e and xcrypt(e[1],e[2])or""end
 local LP=Plrs.LocalPlayer;if not LP then local t0=os.clock();while not Plrs.LocalPlayer and(os.clock()-t0)<15 do task.wait(0.05)end;LP=Plrs.LocalPlayer end;if not LP then return end
 local function guiP()
@@ -33,13 +33,13 @@ local function drag(fr)
 end
 for _,n in ipairs({"XV7_Key_UI","XV7_Unified_UI","XV7_ESP_Holder"})do local g=GP:FindFirstChild(n);if g then pcall(function()g:Destroy()end)end end
 local aimOn,aimBad,lastLook=false,false,nil
-local S={AimLock=false,AimStrength="STRONG",NoRecoil=false,WallCheck=false,ESP=false,MoveBoost=false,FovEnabled=false,RangePct=69,FOV=120,SpeedVal=35}
+local S={AimBot=false,AimStrength="STRONG",NoRecoil=false,WallCheck=false,ESP=false,MoveBoost=false,FovEnabled=false,RangePct=69,FOV=120,SpeedVal=35}
 local bWS,bJP,bJH,bUJP,bFOV=nil,nil,nil,nil,nil
 local function cam()return workspace.CurrentCamera end
 local function isStrongAim()return S.AimStrength~="WEAK"end
 local function wallActive()return not isStrongAim()and(S.WallCheck~=false)end
 local function radPx()return math.clamp(math.floor(15+(S.RangePct/100)*185),15,200)end
-local function lerpA()local p=math.clamp((S.RangePct or 0)/100,0,1);return not isStrongAim()and math.clamp(0.08+p*0.14,0.08,0.22)or math.clamp(0.75+p*0.25,0.75,1.0)end
+local function lerpA()local p=math.clamp((S.RangePct or 0)/100,0,1);return not isStrongAim()and math.clamp(0.08+p*0.14,0.08,0.22)or math.clamp(0.80+p*0.20,0.80,1.0)end
 local function aimOk(fc)return type(S.RangePct)=="number"and S.RangePct>=0 and S.RangePct<=100 and not(fc and fc.Parent==nil)end
 local function capSt(h)if not h then return end;if not bWS and type(h.WalkSpeed)=="number"and h.WalkSpeed>0 then bWS=h.WalkSpeed end;if bJP==nil and h.JumpPower~=nil then bJP=h.JumpPower end;if bJH==nil and h.JumpHeight~=nil then bJH=h.JumpHeight end;if bUJP==nil then bUJP=h.UseJumpPower end end
 local function syncSpd(f)local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid");if not h then return end;capSt(h);local t=S.MoveBoost and S.SpeedVal or((bWS and bWS>0)and bWS or 16);if f or math.abs(h.WalkSpeed-t)>0.05 then pcall(function()h.WalkSpeed=t end)end end
@@ -107,7 +107,7 @@ local function mkLbl(sz,ps,tx,col,fnt,ts,z)local l=Instance.new("TextLabel");l.S
 mkLbl(UDim2.new(1,-24,0,20),UDim2.new(0,12,0,8),"XV7 عم arabspin",Color3.fromRGB(232,234,238),Enum.Font.GothamBlack,16,12)
 mkLbl(UDim2.new(1,-24,0,14),UDim2.new(0,12,0,27),T("r"),Color3.fromRGB(156,161,169),Enum.Font.GothamMedium,11,12)
 local function mkBtn(y,h,tx)local b=Instance.new("TextButton");b.Size=UDim2.new(1,-20,0,h);b.Position=UDim2.new(0,10,0,y);b.BackgroundColor3=Color3.fromRGB(29,33,38);b.Text=tx;b.TextColor3=Color3.fromRGB(228,230,235);b.Font=Enum.Font.GothamBold;b.TextSize=11;b.AutoButtonColor=false;b.BorderSizePixel=0;b.ZIndex=13;b.Parent=MF;Instance.new("UICorner",b).CornerRadius=UDim.new(0,6);local st=Instance.new("UIStroke");st.Color=Color3.fromRGB(58,63,71);st.Thickness=1;st.Parent=b;return b,st end
-local BtnAim,StAim=mkBtn(45,28,"AIM LOCK")
+local BtnAim,StAim=mkBtn(45,28,"AIMBOT")
 local BtnPower,StPower=mkBtn(78,28,"AIM POWER: STRONG")
 local BtnRecoil,StRecoil=mkBtn(111,28,"NO RECOIL")
 local BtnEsp,StEsp=mkBtn(144,28,"ESP")
@@ -116,7 +116,7 @@ local BtnFov,StFov=mkBtn(210,28,"FOV: 120")
 local BtnHide=mkBtn(243,29,"HIDE MENU");BtnHide.BackgroundColor3=Color3.fromRGB(32,36,42)
 mkLbl(UDim2.new(0,75,0,22),UDim2.new(0,12,0,277),"Hide key:",Color3.fromRGB(214,217,223),Enum.Font.GothamMedium,11,12)
 local HideKeyPill=Instance.new("TextButton");HideKeyPill.Size=UDim2.new(0,82,0,22);HideKeyPill.Position=UDim2.new(1,-92,0,277);HideKeyPill.BackgroundColor3=Color3.fromRGB(29,33,38);HideKeyPill.Text="Right Shift";HideKeyPill.TextColor3=Color3.fromRGB(228,230,235);HideKeyPill.Font=Enum.Font.GothamMedium;HideKeyPill.TextSize=11;HideKeyPill.BorderSizePixel=0;HideKeyPill.ZIndex=13;HideKeyPill.Parent=MF;Instance.new("UICorner",HideKeyPill).CornerRadius=UDim.new(0,6);local hkS=Instance.new("UIStroke");hkS.Color=Color3.fromRGB(58,63,71);hkS.Thickness=1;hkS.Parent=HideKeyPill
-local St1=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,303),"Rec: OFF | Aim: OFF",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
+local St1=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,303),"Rec: OFF | Bot: OFF",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
 local St2=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,317),"ESP: OFF | Wall: OFF",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
 local SlLbl=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,331),"Aim FOV: 69% | FOV: 120",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
 local SlTr=Instance.new("TextButton");SlTr.Size=UDim2.new(1,-60,0,9);SlTr.Position=UDim2.new(0,12,0,352);SlTr.BackgroundColor3=Color3.fromRGB(36,40,47);SlTr.Text="";SlTr.AutoButtonColor=false;SlTr.BorderSizePixel=0;SlTr.ZIndex=13;SlTr.Parent=MF;Instance.new("UICorner",SlTr).CornerRadius=UDim.new(1,0)
@@ -128,14 +128,14 @@ local fcS=Instance.new("UIStroke");fcS.Color=Color3.fromRGB(122,74,212);fcS.Thic
 local function setB(b,st,ac,onT,offT)b.Text=ac and onT or offT;b.BackgroundColor3=ac and Color3.fromRGB(54,34,82)or Color3.fromRGB(29,33,38);st.Color=ac and Color3.fromRGB(122,74,212)or Color3.fromRGB(58,63,71)end
 local function refV()
 	local r=radPx();FOVC.Size=UDim2.new(0,r*2,0,r*2);FOVC.Visible=(aimOn and not aimBad)
-	if aimBad then BtnAim.Text=T("l");BtnAim.BackgroundColor3=Color3.fromRGB(68,22,28);StAim.Color=Color3.fromRGB(248,113,113)else setB(BtnAim,StAim,aimOn,"AIM LOCK [ON]","AIM LOCK")end
+	if aimBad then BtnAim.Text=T("l");BtnAim.BackgroundColor3=Color3.fromRGB(68,22,28);StAim.Color=Color3.fromRGB(248,113,113)else setB(BtnAim,StAim,aimOn,"AIMBOT [ON]","AIMBOT")end
 	local stg=isStrongAim();BtnPower.Text=stg and"AIM POWER: STRONG (قوي)"or"AIM POWER: WEAK (ضعيف)";BtnPower.BackgroundColor3=stg and Color3.fromRGB(54,34,82)or Color3.fromRGB(36,40,48);StPower.Color=stg and Color3.fromRGB(122,74,212)or Color3.fromRGB(95,102,115)
 	setB(BtnRecoil,StRecoil,S.NoRecoil,"NO RECOIL [ON]","NO RECOIL");setB(BtnEsp,StEsp,S.ESP,"ESP [ON]","ESP");setB(BtnMove,StMove,S.MoveBoost,"SPEED + JUMP [ON]","SPEED + JUMP");setB(BtnFov,StFov,S.FovEnabled,"FOV: "..tostring(S.FOV).." [ON]","FOV: "..tostring(S.FOV))
-	St1.Text=string.format("Rec: %s | Aim: %s (%s)",S.NoRecoil and"ON"or"OFF",aimOn and"ON"or"OFF",stg and"STRONG"or"WEAK");St2.Text=string.format("ESP: %s | Wall: %s",S.ESP and"ON"or"OFF",wallActive()and"ON"or"OFF");SlLbl.Text="Aim FOV: "..tostring(S.RangePct).."% | FOV: "..tostring(S.FovEnabled and S.FOV or(bFOV or 70))
+	St1.Text=string.format("Rec: %s | Bot: %s (%s)",S.NoRecoil and"ON"or"OFF",aimOn and"ON"or"OFF",stg and"STRONG"or"WEAK");St2.Text=string.format("ESP: %s | Wall: %s",S.ESP and"ON"or"OFF",wallActive()and"ON"or"OFF");SlLbl.Text="Aim FOV: "..tostring(S.RangePct).."% | FOV: "..tostring(S.FovEnabled and S.FOV or(bFOV or 70))
 	local pn=math.clamp(S.RangePct/100,0,1);SlFl.Size=UDim2.new(pn,0,1,0);SlTh.Position=UDim2.new(pn,0,0.5,0)
 end
-local function lockAim()aimBad,aimOn,S.AimLock,FOVC.Visible=true,false,false,false;refV()end
-local function setAim(e)if aimBad or not aimOk(FOVC)then lockAim();return end;aimOn=(e==true);S.AimLock=aimOn;refV()end
+local function lockAim()aimBad,aimOn,S.AimBot,FOVC.Visible=true,false,false,false;refV()end
+local function setAim(e)if aimBad or not aimOk(FOVC)then lockAim();return end;aimOn=(e==true);S.AimBot=aimOn;refV()end
 local function setSl(v)S.RangePct=math.clamp(math.floor(tonumber(v)or S.RangePct),0,100);refV()end
 local drSl=false
 tc(SlTr.InputBegan:Connect(function(inp)if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then drSl=true;setSl(math.clamp((inp.Position.X-SlTr.AbsolutePosition.X)/math.max(1,SlTr.AbsoluteSize.X),0,1)*100)end end))
@@ -168,7 +168,7 @@ end
 refV()
 tc(RS.RenderStepped:Connect(function()
 	local c=cam();syncFov();syncSpd(false);syncJmp(false);updESP()
-	if aimBad or not aimOk(FOVC)or S.AimLock~=aimOn then lockAim();return end
-	if aimOn and c then local tg=bestHd();if tg then c.CFrame=c.CFrame:Lerp(CFrame.new(c.CFrame.Position,tg.Position),lerpA())end end
+	if aimBad or not aimOk(FOVC)or S.AimBot~=aimOn then lockAim();return end
+	if aimOn and c then local tg=bestHd();if tg then c.CFrame=c.CFrame:Lerp(CFrame.lookAt(c.CFrame.Position,tg.Position),lerpA())end end
 	noRec(c)
 end))
