@@ -13,7 +13,7 @@ local function guiP()if type(gethui)=="function"then local ok,h=pcall(gethui);if
 local GP=guiP();if not GP then return end
 local conns={};local function tc(c)if c then table.insert(conns,c)end;return c end
 local function drag(fr)local dg,ai,ds,fs=false,nil,nil,nil;local function bg(inp)if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then dg,ai,ds,fs=true,inp,inp.Position,fr.Position end end;fr.Active=true;tc(fr.InputBegan:Connect(bg));for _,ch in ipairs(fr:GetChildren())do if ch:IsA("Frame")or ch:IsA("TextLabel")or ch:IsA("ImageLabel")then tc(ch.InputBegan:Connect(bg))end end;tc(UIS.InputChanged:Connect(function(inp)if dg and ds and fs and((inp.UserInputType==Enum.UserInputType.MouseMovement)or(inp.UserInputType==Enum.UserInputType.Touch and inp==ai))then local d=inp.Position-ds;fr.Position=UDim2.new(fs.X.Scale,fs.X.Offset+d.X,fs.Y.Scale,fs.Y.Offset+d.Y)end end));tc(UIS.InputEnded:Connect(function(inp)if inp==ai or inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then dg,ai=false,nil end end))end
-for _,n in ipairs({"XV7_Key_UI","XV7_Unified_UI","XV7_ESP_Holder"})do local g=GP:FindFirstChild(n);if g then pcall(function()g:Destroy()end)end end
+for _,n in ipairs({"XV7_Key_UI","XV7_Unified_UI","XV7_ESP_Holder","XV7_HL_Holder"})do local g=GP:FindFirstChild(n);if g then pcall(function()g:Destroy()end)end end
 local aimOn,aimBad,lastLook,curTarget=false,false,nil,nil
 local S={AimBot=false,AimStrength="STRONG",NoRecoil=false,WallCheck=false,ESP=false,MoveBoost=false,FovEnabled=false,RangePct=69,FOV=120,SpeedVal=35}
 local bWS,bJP,bJH,bUJP,bFOV=nil,nil,nil,nil,nil
@@ -45,27 +45,48 @@ local function noRec(c)if not S.NoRecoil or not c then lastLook=nil;return end;l
 tc(LP.CharacterAdded:Connect(function(ch)bWS,bJP,bJH,bUJP,bFOV,lastLook=nil,nil,nil,nil,nil,nil;local h=ch:FindFirstChildOfClass("Humanoid")or ch:WaitForChild("Humanoid",5);if h then task.wait(0.2);capSt(h);syncSpd(true);syncJmp(true);syncFov()end end))
 local SG=Instance.new("ScreenGui");SG.Name="XV7_Unified_UI";SG.ResetOnSpawn=false;SG.DisplayOrder=999;SG.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;SG.Parent=GP
 local EspH=Instance.new("ScreenGui");EspH.Name="XV7_ESP_Holder";EspH.ResetOnSpawn=false;EspH.DisplayOrder=998;EspH.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;EspH.Parent=GP
+local HlH=Instance.new("Folder");HlH.Name="XV7_HL_Holder";HlH.Parent=GP
 local FOVC=Instance.new("Frame");FOVC.Name="FOVCircle";FOVC.AnchorPoint=Vector2.new(0.5,0.5);FOVC.Position=UDim2.new(0.5,0,0.5,0);FOVC.Size=UDim2.new(0,radPx()*2,0,radPx()*2);FOVC.BackgroundTransparency=1;FOVC.Visible=false;FOVC.ZIndex=2;FOVC.Parent=SG;Instance.new("UICorner",FOVC).CornerRadius=UDim.new(1,0)
 local FOVS=Instance.new("UIStroke");FOVS.Color=Color3.fromRGB(142,92,232);FOVS.Thickness=1.5;FOVS.Transparency=0.25;FOVS.Parent=FOVC
 local bbs,hls={},{}
 local function hpC(r)r=math.clamp(r,0,1);return r>0.5 and Color3.fromRGB(250,204,21):Lerp(Color3.fromRGB(74,222,128),(r-0.5)*2)or Color3.fromRGB(248,113,113):Lerp(Color3.fromRGB(250,204,21),r*2)end
 local function mkBB(k,nt)local ok,res=pcall(function()local bb=Instance.new("BillboardGui");bb.Name="XV7_BB_"..k;bb.Size=UDim2.new(0,150,0,28);bb.StudsOffset=Vector3.new(0,2.4,0);bb.AlwaysOnTop=true;bb.MaxDistance=600;bb.Enabled=false;bb.Parent=EspH;local l=Instance.new("TextLabel");l.Size=UDim2.new(1,0,0,16);l.BackgroundTransparency=1;l.Font=Enum.Font.GothamBold;l.TextSize=12;l.TextStrokeTransparency=0.2;l.TextColor3=Color3.fromRGB(226,229,234);l.Text=nt;l.Parent=bb;local bg=Instance.new("Frame");bg.Size=UDim2.new(0,72,0,5);bg.Position=UDim2.new(0.5,-36,0,18);bg.BackgroundColor3=Color3.fromRGB(26,29,34);bg.BackgroundTransparency=0.2;bg.BorderSizePixel=0;bg.Parent=bb;Instance.new("UICorner",bg).CornerRadius=UDim.new(1,0);local fl=Instance.new("Frame");fl.Size=UDim2.new(1,0,1,0);fl.BackgroundColor3=Color3.fromRGB(74,222,128);fl.BorderSizePixel=0;fl.Parent=bg;Instance.new("UICorner",fl).CornerRadius=UDim.new(1,0);return{Gui=bb,Label=l,HPFill=fl}end);return ok and res or nil end
-local function mkHL(k)local ok,hl=pcall(function()local h=Instance.new("Highlight");h.Name="XV7_HL_"..k;h.FillColor=Color3.fromRGB(122,74,212);h.OutlineColor=Color3.fromRGB(218,221,226);h.FillTransparency=0.65;h.OutlineTransparency=0.1;h.Enabled=false;h.Parent=EspH;pcall(function()h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop end);return h end);return ok and hl or nil end
+local function mkHL(k,ch)local ok,hl=pcall(function()local h=Instance.new("Highlight");h.Name="XV7_HL_"..k;h.FillColor=Color3.fromRGB(122,74,212);h.OutlineColor=Color3.fromRGB(218,221,226);h.FillTransparency=0.65;h.OutlineTransparency=0.1;h.Adornee=ch;h.Enabled=false;h.Parent=HlH;pcall(function()h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop end);return h end);return ok and hl or nil end
 local function clearESPItem(k)if bbs[k]then pcall(function()if bbs[k].Gui then bbs[k].Gui:Destroy()end end);bbs[k]=nil end;if hls[k]then pcall(function()hls[k]:Destroy()end);hls[k]=nil end end
+local function applyPlayerESP(pl,myR,seen)
+	local k="P_"..tostring(pl.UserId);seen[k]=true
+	local ch=pl.Character;local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+	local hd=ch and ch:FindFirstChild("Head");local rt=ch and(ch:FindFirstChild("HumanoidRootPart")or hd or ch:FindFirstChildWhichIsA("BasePart"))
+	local ad=(hd and hd:IsA("BasePart"))and hd or rt
+	local locked=aimOn and curTarget and ch and curTarget:IsDescendantOf(ch)
+	local alive=S.ESP and ch and hum and hum.Health>0 and ad and rt
+	if alive then
+		local it=bbs[k];if not it or not it.Gui or not it.Gui.Parent then it=mkBB(k,pl.DisplayName);bbs[k]=it end
+		local hl=hls[k];if not hl or not hl.Parent then hl=mkHL(k,ch);hls[k]=hl end
+		if it then
+			local d=myR and math.floor((myR.Position-rt.Position).Magnitude)or 0
+			it.Gui.Parent=EspH;it.Gui.Adornee=ad;it.Gui.Enabled=true
+			it.Label.Text=string.format("%s [%d]%s",pl.DisplayName,d,locked and" *"or"")
+			it.Label.TextColor3=locked and Color3.fromRGB(216,180,254)or Color3.fromRGB(226,229,234)
+			local mhp=(hum.MaxHealth and hum.MaxHealth>0)and hum.MaxHealth or 100
+			local r=math.clamp(hum.Health/mhp,0,1);it.HPFill.Size=UDim2.new(r,0,1,0);it.HPFill.BackgroundColor3=hpC(r)
+		end
+		if hl then
+			pcall(function()
+				hl.Parent=HlH;hl.Adornee=ch;hl.Enabled=true
+				pcall(function()hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop end)
+				hl.FillColor=locked and Color3.fromRGB(168,85,247)or Color3.fromRGB(122,74,212)
+				hl.FillTransparency=locked and 0.45 or 0.65
+			end)
+		end
+	else
+		if bbs[k]and bbs[k].Gui then pcall(function()bbs[k].Gui.Enabled=false end)end
+		if hls[k]then pcall(function()hls[k].Enabled=false end)end
+	end
+end
 local function updESP()
 	local myR=LP.Character and(LP.Character:FindFirstChild("HumanoidRootPart")or LP.Character:FindFirstChild("Head"));local seen={}
-	for _,pl in ipairs(Plrs:GetPlayers())do
-		if pl~=LP then
-			local k="P_"..tostring(pl.UserId);seen[k]=true;local ch=pl.Character;local hum=ch and ch:FindFirstChildOfClass("Humanoid");local hd=ch and ch:FindFirstChild("Head");local rt=ch and(ch:FindFirstChild("HumanoidRootPart")or hd or ch:FindFirstChildWhichIsA("BasePart"));local ad=(hd and hd:IsA("BasePart"))and hd or rt;local locked=aimOn and curTarget and curTarget:IsDescendantOf(ch);local alive=S.ESP and ch and hum and hum.Health>0 and ad and rt
-			if alive then
-				local it=bbs[k];if not it or not it.Gui or not it.Gui.Parent then it=mkBB(k,pl.DisplayName);bbs[k]=it end;local hl=hls[k];if not hl or not hl.Parent then hl=mkHL(k);hls[k]=hl end
-				if it then local d=myR and math.floor((myR.Position-rt.Position).Magnitude)or 0;it.Gui.Adornee=ad;it.Gui.Enabled=true;it.Label.Text=string.format("%s [%d]%s",pl.DisplayName,d,locked and" *"or"");it.Label.TextColor3=locked and Color3.fromRGB(216,180,254)or Color3.fromRGB(226,229,234);local r=math.clamp(hum.Health/((hum.MaxHealth and hum.MaxHealth>0)and hum.MaxHealth or 100),0,1);it.HPFill.Size=UDim2.new(r,0,1,0);it.HPFill.BackgroundColor3=hpC(r)end
-				if hl then pcall(function()hl.Adornee=ch;hl.Enabled=true;hl.FillColor=locked and Color3.fromRGB(168,85,247)or Color3.fromRGB(122,74,212);hl.FillTransparency=locked and 0.50 or 0.65 end)end
-			else
-				if bbs[k]and bbs[k].Gui then pcall(function()bbs[k].Gui.Enabled=false;bbs[k].Gui.Adornee=nil end)end;if hls[k]then pcall(function()hls[k].Enabled=false;hls[k].Adornee=nil end)end
-			end
-		end
-	end
+	for _,pl in ipairs(Plrs:GetPlayers())do if pl~=LP then applyPlayerESP(pl,myR,seen)end end
 	for k in pairs(bbs)do if not seen[k]then clearESPItem(k)end end;for k in pairs(hls)do if not seen[k]then clearESPItem(k)end end
 end
 local MF=Instance.new("Frame");MF.Name="XV7_MainFrame";MF.Size=UDim2.new(0,228,0,372);MF.Position=UDim2.new(0.5,-114,0.5,-186);MF.BackgroundColor3=Color3.fromRGB(12,14,17);MF.BorderSizePixel=0;MF.Active=true;MF.ZIndex=10;MF.Parent=SG;Instance.new("UICorner",MF).CornerRadius=UDim.new(0,11)
