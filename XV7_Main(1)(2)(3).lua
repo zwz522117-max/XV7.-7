@@ -33,11 +33,13 @@ local function drag(fr)
 end
 for _,n in ipairs({"XV7_Key_UI","XV7_Unified_UI","XV7_ESP_Holder"})do local g=GP:FindFirstChild(n);if g then pcall(function()g:Destroy()end)end end
 local aimOn,aimBad,lastLook=false,false,nil
-local S={AimLock=false,AimStrength="STRONG",NoRecoil=false,WallCheck=true,ESP=false,MoveBoost=false,FovEnabled=false,RangePct=69,FOV=120,SpeedVal=35}
+local S={AimLock=false,AimStrength="STRONG",NoRecoil=false,WallCheck=false,ESP=false,MoveBoost=false,FovEnabled=false,RangePct=69,FOV=120,SpeedVal=35}
 local bWS,bJP,bJH,bUJP,bFOV=nil,nil,nil,nil,nil
 local function cam()return workspace.CurrentCamera end
+local function isStrongAim()return S.AimStrength~="WEAK"end
+local function wallActive()return not isStrongAim()and(S.WallCheck~=false)end
 local function radPx()return math.clamp(math.floor(15+(S.RangePct/100)*185),15,200)end
-local function lerpA()local p=math.clamp((S.RangePct or 0)/100,0,1);return S.AimStrength=="WEAK" and math.clamp(0.08+p*0.14,0.08,0.22)or math.clamp(0.55+p*0.35,0.55,0.90)end
+local function lerpA()local p=math.clamp((S.RangePct or 0)/100,0,1);return not isStrongAim()and math.clamp(0.08+p*0.14,0.08,0.22)or math.clamp(0.75+p*0.25,0.75,1.0)end
 local function aimOk(fc)return type(S.RangePct)=="number"and S.RangePct>=0 and S.RangePct<=100 and not(fc and fc.Parent==nil)end
 local function capSt(h)if not h then return end;if not bWS and type(h.WalkSpeed)=="number"and h.WalkSpeed>0 then bWS=h.WalkSpeed end;if bJP==nil and h.JumpPower~=nil then bJP=h.JumpPower end;if bJH==nil and h.JumpHeight~=nil then bJH=h.JumpHeight end;if bUJP==nil then bUJP=h.UseJumpPower end end
 local function syncSpd(f)local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid");if not h then return end;capSt(h);local t=S.MoveBoost and S.SpeedVal or((bWS and bWS>0)and bWS or 16);if f or math.abs(h.WalkSpeed-t)>0.05 then pcall(function()h.WalkSpeed=t end)end end
@@ -74,6 +76,14 @@ local function mkBB(k,nt)
 		return{Gui=bb,Label=l,HPFill=fl}
 	end);return ok and res or nil
 end
+local function mkHL(ch)
+	local ok,hl=pcall(function()
+		local h=Instance.new("Highlight")
+		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+		h.FillColor=Color3.fromRGB(122,74,212);h.OutlineColor=Color3.fromRGB(218,221,226)
+		h.FillTransparency=0.65;h.OutlineTransparency=0.1;h.Adornee=ch;h.Parent=EspH;return h
+	end);return ok and hl or nil
+end
 local function updESP()
 	local myR=LP.Character and(LP.Character:FindFirstChild("HumanoidRootPart")or LP.Character:FindFirstChild("Head"));local act={}
 	for _,pl in ipairs(Plrs:GetPlayers())do
@@ -82,9 +92,10 @@ local function updESP()
 			local hum,hd=pl.Character:FindFirstChildOfClass("Humanoid"),pl.Character:FindFirstChild("Head")
 			local rt=pl.Character:FindFirstChild("HumanoidRootPart")or hd or pl.Character:FindFirstChildWhichIsA("BasePart");local ad=(hd and hd:IsA("BasePart"))and hd or rt
 			local it=bbs[k];if not it or not it.Gui or not it.Gui.Parent then it=mkBB(k,pl.DisplayName);if it then bbs[k]=it end end
-			local hl=hls[k];if not hl then local okH,iH=pcall(function()return Instance.new("Highlight")end);if okH and iH then hl=iH;pcall(function()hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop end);hl.FillColor=Color3.fromRGB(122,74,212);hl.OutlineColor=Color3.fromRGB(218,221,226);hl.FillTransparency=0.65;hl.OutlineTransparency=0.1;hls[k]=hl end end
-			if it then if S.ESP and hum and hum.Health>0 and ad and rt then local d=myR and math.floor((myR.Position-rt.Position).Magnitude)or 0;it.Gui.Adornee=ad;it.Gui.Enabled=true;it.Label.Text=string.format("%s [%d]",pl.DisplayName,d);local r=math.clamp(hum.Health/((hum.MaxHealth and hum.MaxHealth>0)and hum.MaxHealth or 100),0,1);it.HPFill.Size=UDim2.new(r,0,1,0);it.HPFill.BackgroundColor3=hpC(r)else it.Gui.Enabled=false end end
-			if hl then if S.ESP and hum and hum.Health>0 and rt then pcall(function()hl.Adornee=pl.Character;hl.Parent=EspH;hl.Enabled=true end)else pcall(function()hl.Enabled=false end)end end
+			local hl=hls[k];if not hl or not hl.Parent then hl=mkHL(pl.Character);if hl then hls[k]=hl end end
+			local alive=S.ESP and hum and hum.Health>0
+			if it then if alive and ad and rt then local d=myR and math.floor((myR.Position-rt.Position).Magnitude)or 0;it.Gui.Adornee=ad;it.Gui.Enabled=true;it.Label.Text=string.format("%s [%d]",pl.DisplayName,d);local r=math.clamp(hum.Health/((hum.MaxHealth and hum.MaxHealth>0)and hum.MaxHealth or 100),0,1);it.HPFill.Size=UDim2.new(r,0,1,0);it.HPFill.BackgroundColor3=hpC(r)else it.Gui.Enabled=false end end
+			if hl then pcall(function()if alive and rt then hl.Adornee=pl.Character;hl.Enabled=true else hl.Enabled=false end end)end
 		end
 	end
 	for k,v in pairs(bbs)do if not act[k]then pcall(function()if v.Gui then v.Gui:Destroy()end end);bbs[k]=nil end end
@@ -106,7 +117,7 @@ local BtnHide=mkBtn(243,29,"HIDE MENU");BtnHide.BackgroundColor3=Color3.fromRGB(
 mkLbl(UDim2.new(0,75,0,22),UDim2.new(0,12,0,277),"Hide key:",Color3.fromRGB(214,217,223),Enum.Font.GothamMedium,11,12)
 local HideKeyPill=Instance.new("TextButton");HideKeyPill.Size=UDim2.new(0,82,0,22);HideKeyPill.Position=UDim2.new(1,-92,0,277);HideKeyPill.BackgroundColor3=Color3.fromRGB(29,33,38);HideKeyPill.Text="Right Shift";HideKeyPill.TextColor3=Color3.fromRGB(228,230,235);HideKeyPill.Font=Enum.Font.GothamMedium;HideKeyPill.TextSize=11;HideKeyPill.BorderSizePixel=0;HideKeyPill.ZIndex=13;HideKeyPill.Parent=MF;Instance.new("UICorner",HideKeyPill).CornerRadius=UDim.new(0,6);local hkS=Instance.new("UIStroke");hkS.Color=Color3.fromRGB(58,63,71);hkS.Thickness=1;hkS.Parent=HideKeyPill
 local St1=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,303),"Rec: OFF | Aim: OFF",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
-local St2=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,317),"ESP: OFF | Wall: ON",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
+local St2=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,317),"ESP: OFF | Wall: OFF",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
 local SlLbl=mkLbl(UDim2.new(1,-56,0,14),UDim2.new(0,12,0,331),"Aim FOV: 69% | FOV: 120",Color3.fromRGB(210,213,219),Enum.Font.GothamMedium,11,12)
 local SlTr=Instance.new("TextButton");SlTr.Size=UDim2.new(1,-60,0,9);SlTr.Position=UDim2.new(0,12,0,352);SlTr.BackgroundColor3=Color3.fromRGB(36,40,47);SlTr.Text="";SlTr.AutoButtonColor=false;SlTr.BorderSizePixel=0;SlTr.ZIndex=13;SlTr.Parent=MF;Instance.new("UICorner",SlTr).CornerRadius=UDim.new(1,0)
 local SlFl=Instance.new("Frame");SlFl.Size=UDim2.new(S.RangePct/100,0,1,0);SlFl.BackgroundColor3=Color3.fromRGB(122,74,212);SlFl.BorderSizePixel=0;SlFl.ZIndex=14;SlFl.Parent=SlTr;Instance.new("UICorner",SlFl).CornerRadius=UDim.new(1,0)
@@ -118,9 +129,9 @@ local function setB(b,st,ac,onT,offT)b.Text=ac and onT or offT;b.BackgroundColor
 local function refV()
 	local r=radPx();FOVC.Size=UDim2.new(0,r*2,0,r*2);FOVC.Visible=(aimOn and not aimBad)
 	if aimBad then BtnAim.Text=T("l");BtnAim.BackgroundColor3=Color3.fromRGB(68,22,28);StAim.Color=Color3.fromRGB(248,113,113)else setB(BtnAim,StAim,aimOn,"AIM LOCK [ON]","AIM LOCK")end
-	local stg=(S.AimStrength~="WEAK");BtnPower.Text=stg and"AIM POWER: STRONG (قوي)"or"AIM POWER: WEAK (ضعيف)";BtnPower.BackgroundColor3=stg and Color3.fromRGB(54,34,82)or Color3.fromRGB(36,40,48);StPower.Color=stg and Color3.fromRGB(122,74,212)or Color3.fromRGB(95,102,115)
+	local stg=isStrongAim();BtnPower.Text=stg and"AIM POWER: STRONG (قوي)"or"AIM POWER: WEAK (ضعيف)";BtnPower.BackgroundColor3=stg and Color3.fromRGB(54,34,82)or Color3.fromRGB(36,40,48);StPower.Color=stg and Color3.fromRGB(122,74,212)or Color3.fromRGB(95,102,115)
 	setB(BtnRecoil,StRecoil,S.NoRecoil,"NO RECOIL [ON]","NO RECOIL");setB(BtnEsp,StEsp,S.ESP,"ESP [ON]","ESP");setB(BtnMove,StMove,S.MoveBoost,"SPEED + JUMP [ON]","SPEED + JUMP");setB(BtnFov,StFov,S.FovEnabled,"FOV: "..tostring(S.FOV).." [ON]","FOV: "..tostring(S.FOV))
-	St1.Text=string.format("Rec: %s | Aim: %s (%s)",S.NoRecoil and"ON"or"OFF",aimOn and"ON"or"OFF",stg and"STRONG"or"WEAK");St2.Text=string.format("ESP: %s | Wall: %s",S.ESP and"ON"or"OFF",S.WallCheck and"ON"or"OFF");SlLbl.Text="Aim FOV: "..tostring(S.RangePct).."% | FOV: "..tostring(S.FovEnabled and S.FOV or(bFOV or 70))
+	St1.Text=string.format("Rec: %s | Aim: %s (%s)",S.NoRecoil and"ON"or"OFF",aimOn and"ON"or"OFF",stg and"STRONG"or"WEAK");St2.Text=string.format("ESP: %s | Wall: %s",S.ESP and"ON"or"OFF",wallActive()and"ON"or"OFF");SlLbl.Text="Aim FOV: "..tostring(S.RangePct).."% | FOV: "..tostring(S.FovEnabled and S.FOV or(bFOV or 70))
 	local pn=math.clamp(S.RangePct/100,0,1);SlFl.Size=UDim2.new(pn,0,1,0);SlTh.Position=UDim2.new(pn,0,0.5,0)
 end
 local function lockAim()aimBad,aimOn,S.AimLock,FOVC.Visible=true,false,false,false;refV()end
@@ -141,7 +152,7 @@ local function togMenu()local nv=not MF.Visible;MF.Visible=nv;FlC.Visible=not nv
 for _,b in ipairs({BtnHide,ReC,FlC,HideKeyPill})do clk(b,togMenu)end
 tc(UIS.InputBegan:Connect(function(inp,gpe)if not gpe and(inp.KeyCode==Enum.KeyCode.RightShift or inp.KeyCode==Enum.KeyCode.Insert)then togMenu()end end))
 local function visOk(c,tp,tcg)
-	if not S.WallCheck then return true end;local o,d=c.CFrame.Position,tp.Position-c.CFrame.Position;if d.Magnitude<=0.01 then return true end
+	if not wallActive()then return true end;local o,d=c.CFrame.Position,tp.Position-c.CFrame.Position;if d.Magnitude<=0.01 then return true end
 	local p=RaycastParams.new();p.FilterType=Enum.RaycastFilterType.Exclude;local ig={};if LP.Character then table.insert(ig,LP.Character)end;if tcg then table.insert(ig,tcg)end
 	p.FilterDescendantsInstances=ig;p.IgnoreWater=true;local res=workspace:Raycast(o,d,p);return(not res)or(res.Instance and res.Instance:IsDescendantOf(tcg))
 end
